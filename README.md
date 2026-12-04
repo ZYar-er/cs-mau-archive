@@ -4,6 +4,27 @@
 
 Historical monthly active users (MAU) for Counter-Strike (CS:GO → CS2), scraped from the official Steam API that powers [counter-strike.net](https://www.counter-strike.net/).
 
+## Quickstart
+
+From the repo root:
+
+```sh
+# 1. Python dependencies for the data scripts
+pip install -r requirements.txt
+
+# 2. Refresh the latest monthly record from the Steam API
+python scripts/fetch_monthly.py
+
+# 3. Run the dashboard locally (prints its URL; Vite defaults to :5173)
+cd web
+npm install
+npm run dev
+```
+
+- `scripts/fetch_monthly.py` is the monthly entry point. It calls the Steam endpoint, de-duplicates by month, and updates `data/daily.json` and `data/current.json`. The same script runs on the 1st of each month via GitHub Actions (see [Data pipeline](#data-pipeline)).
+- Historical data is rebuilt from Wayback Machine snapshots instead: `python scripts/fetch_archive.py` downloads the snapshots and parses them into `data/history.json` (or run `scripts/download_archives.py` and `scripts/parse_archives.py` separately).
+- `npm run dev` first copies `data/*.json` into `web/src/data/`. For a production build, run `npm run build`, then `npm run preview` to serve `web/dist` locally.
+
 ## Data
 
 - `data/history.json` — monthly records from 2013-10 to present (Wayback Machine + Steam API)
