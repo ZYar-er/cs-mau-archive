@@ -38,6 +38,21 @@ export interface HeaderProps {
   styleSwitch?: StyleSwitch
 }
 
+/**
+ * Modified clicks belong to the browser: ⌘/Ctrl opens the link in a new tab,
+ * Shift in a new window, Alt saves it. Both header chips carry real hrefs, so
+ * taking these clicks over would cost the shareability the anchors exist for.
+ */
+function isModifiedClick(event: ReactMouseEvent<HTMLAnchorElement>): boolean {
+  return (
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+}
+
 export default function Header({ onLanguageToggle, styleSwitch }: HeaderProps) {
   const { t, lang, setLang } = useI18n()
   const nextLang = lang === 'en' ? 'zh' : 'en'
@@ -69,6 +84,7 @@ export default function Header({ onLanguageToggle, styleSwitch }: HeaderProps) {
    * the right one.
    */
   function handleLanguageClick(event: ReactMouseEvent<HTMLAnchorElement>) {
+    if (isModifiedClick(event)) return
     event.preventDefault()
     if (onLanguageToggle) {
       onLanguageToggle()
@@ -86,6 +102,7 @@ export default function Header({ onLanguageToggle, styleSwitch }: HeaderProps) {
    * shipping one document rather than one per style.
    */
   function handleStyleClick(event: ReactMouseEvent<HTMLAnchorElement>) {
+    if (isModifiedClick(event)) return
     event.preventDefault()
     styleSwitch?.onSelect()
   }

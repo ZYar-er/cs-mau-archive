@@ -4,23 +4,47 @@ import './index.css'
 import SiteRoot from './SiteRoot'
 import { DEFAULT_SLUG, findCard } from './styles/registry'
 
-// Migrate the former query-based language switch to canonical localized paths.
+// Migrate the former query-based language switch to canonical localized paths,
+// carrying every other parameter (notably `v`) across.
 if (typeof window !== 'undefined') {
-  const requestedLang = new URLSearchParams(window.location.search).get('lang')
-  const isZhPath = window.location.pathname === '/zh/'
-  if (requestedLang === 'zh' && !isZhPath) {
-    window.location.replace('/zh/')
-  } else if (requestedLang === 'en' && isZhPath) {
-    window.location.replace('/')
+  const url = new URL(window.location.href)
+  const requestedLang = url.searchParams.get('lang')
+  const isZhPath = url.pathname === '/zh/'
+  const target =
+    requestedLang === 'zh' && !isZhPath
+      ? '/zh/'
+      : requestedLang === 'en' && isZhPath
+        ? '/'
+        : null
+  if (target) {
+    url.pathname = target
+    url.searchParams.delete('lang')
+    window.location.replace(url.pathname + url.search + url.hash)
+  }
+}
+
+// Resolve the requested style here rather than in the app so the first render
+// already knows which card it is (see the hydration branch below). An unknown
+// slug renders the default card, so leaving it in the address would let several
+// URLs share one rendering; the default style is canonically parameterless.
+// Rewrite the query to match what is actually drawn, keeping other parameters.
+const styleParams = new URLSearchParams(window.location.search)
+const requestedStyle = findCard(styleParams.get('v')).slug
+if (styleParams.has('v')) {
+  if (requestedStyle === DEFAULT_SLUG) {
+    styleParams.delete('v')
+  } else {
+    styleParams.set('v', requestedStyle)
+  }
+  const search = styleParams.toString()
+  const canonical = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
+  if (canonical !== current) {
+    window.history.replaceState(null, '', canonical)
   }
 }
 
 const container = document.getElementById('app')!
-// Resolved here rather than in the app so the first render already knows which
-// card it is; see the hydration branch below.
-const requestedStyle = findCard(
-  new URLSearchParams(window.location.search).get('v'),
-).slug
 
 const tree = (
   <StrictMode>
