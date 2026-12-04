@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { StyleSwitch } from '../components/Header'
 import { useI18n, type Lang } from '../lib/i18n'
 import { findCard, nextCard } from './registry'
@@ -34,6 +34,20 @@ export interface StyleSelection {
 }
 
 /**
+ * Apply the parts of a card that live on the viewport rather than in its own
+ * subtree. `color-scheme` only reaches the window scrollbar, native controls
+ * and the initial canvas from the root element, so card-scoped CSS cannot do
+ * this; index.css only carries the shipping card's defaults.
+ */
+function applyCardChrome(card: StyleCard): void {
+  const root = document.documentElement
+  root.style.colorScheme = card.scheme
+  root.style.setProperty('--scrollbar-thumb', card.scrollbar.thumb)
+  root.style.setProperty('--scrollbar-track', card.scrollbar.track)
+  root.style.setProperty('--scrollbar-hover', card.scrollbar.hover)
+}
+
+/**
  * The selection both hosts share: which card is on screen, which language it
  * is in, and the two controls the header renders for them.
  *
@@ -47,6 +61,13 @@ export function useStyleSelection({
 }: Options): StyleSelection {
   const { lang, setLang } = useI18n()
   const [slug, setSlug] = useState(() => findCard(initialStyle).slug)
+  const card = findCard(slug)
+
+  // Also covers the initial load: the prerendered document carries the
+  // shipping card's scheme, this corrects it for `?v=<other>` and the lab.
+  useEffect(() => {
+    applyCardChrome(card)
+  }, [card])
 
   const select = useCallback(
     (next: string) => {
@@ -75,7 +96,7 @@ export function useStyleSelection({
   const next = nextCard(slug)
 
   return {
-    card: findCard(slug),
+    card,
     styleSwitch: {
       title: next.title,
       href: href(lang, next.slug),

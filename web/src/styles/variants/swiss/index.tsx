@@ -389,6 +389,13 @@ const swiss: StyleCard = {
   slug: 'swiss',
   title: 'Swiss',
   note: '瑞士国际主义：12 栏网格、新怪诞体、黑/米白/强调红三色平涂。',
+  scheme: 'light',
+  scrollbar: {
+    // 3.51:1 on the fill track, 4.06:1 on the paper page (WCAG 1.4.11).
+    thumb: '#7a756c',
+    track: '#e6e1d8',
+    hover: '#111111',
+  },
   Component: SwissPage,
 }
 

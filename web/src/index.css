@@ -15,6 +15,7 @@
   --color-steam-card: #283645;
   --color-steam-elevated: #384959;
   --color-steam-border: #4c6c8c;
+  --color-steam-scrollbar: #557a9e;
   --color-steam-blue: #66c0f4;
   --color-steam-blue-bright: #06bfff;
   --color-steam-blue-mid: #1a9fff;
@@ -27,6 +28,17 @@
   --shadow-steam: 0 1px 3px rgb(0 0 0 / 0.3);
   --shadow-steam-lg: 0 4px 12px rgb(0 0 0 / 0.4);
   --font-sans: 'Motiva Sans', Arial, Helvetica, sans-serif;
+}
+
+:root {
+  /* Viewport chrome. The host (styles/useStyleSelection.ts) overrides these
+     per style card; the values here are the shipping card's defaults, used by
+     the prerendered document and without JavaScript. */
+  color-scheme: dark;
+  --scrollbar-thumb: var(--color-steam-scrollbar);
+  --scrollbar-track: var(--color-steam-nav);
+  --scrollbar-hover: var(--color-steam-muted);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 body {
@@ -51,16 +63,23 @@ body {
   -webkit-text-fill-color: transparent;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--color-steam-nav);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-steam-elevated);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-steam-border);
+/* Standard scrollbar-color shipped in Chrome 121 / Safari 26.2, and any
+   non-auto scrollbar-color disables these legacy pseudo-elements. Keeping
+   them behind the support query stops the two implementations fighting.
+   No scrollbar-width: non-auto widths shrink the thumb target. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-hover);
+  }
 }

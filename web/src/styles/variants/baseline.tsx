@@ -13,6 +13,12 @@ const baseline: StyleCard = {
   slug: 'baseline',
   title: 'Baseline',
   note: '线上现状，未做任何改动 —— 其它风格卡的对照基准。',
+  scheme: 'dark',
+  scrollbar: {
+    thumb: 'var(--color-steam-scrollbar)',
+    track: 'var(--color-steam-nav)',
+    hover: 'var(--color-steam-muted)',
+  },
   Component: App,
 }
 

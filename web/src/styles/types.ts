@@ -35,6 +35,23 @@ export interface StyleCard {
   /** One line on what this card explores, shown under the lab switcher. */
   note: string
   /**
+   * Native UI scheme this card is designed for. The host writes it to <html>
+   * when the card is active: `color-scheme` only themes viewport surfaces
+   * (window scrollbar, form controls, initial canvas) from the root element,
+   * so a rule scoped to the card cannot reach them.
+   */
+  scheme: 'dark' | 'light'
+  /**
+   * Viewport scrollbar colors, applied as custom properties on <html>.
+   * Keep the thumb at least 3:1 against both the track and the page
+   * background (WCAG 1.4.11). `hover` is used by the WebKit fallback only.
+   */
+  scrollbar: {
+    thumb: string
+    track: string
+    hover: string
+  }
+  /**
    * The card's page root. It owns its own landmarks (<header>/<main>/<footer>)
    * and reads the canonical data itself.
    */
