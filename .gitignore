@@ -8,3 +8,4 @@ dist/
 .DS_Store
 web/public/data/
 *:Zone.Identifier
+.alma-snapshots
