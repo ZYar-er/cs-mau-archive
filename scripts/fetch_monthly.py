@@ -3,7 +3,8 @@ Monthly MAU fetcher for Counter-Strike.
 
 Calls the official Steam API endpoint that powers the counter-strike.net
 homepage player-count display and records the result. The API publishes
-on the 1st at 07:00 UTC, reporting the **previous** month's data.
+on the 1st at midnight Pacific Time (07:00 UTC during PDT, 08:00 UTC during PST),
+reporting the **previous** month's data.
 (e.g. the July 1 response reports June's MAU).
 
 Endpoint:

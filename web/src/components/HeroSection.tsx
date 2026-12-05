@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { MAURecord } from '../types'
 import { getPrevious } from '../lib/data'
-import { fmtNum, fmtGameVersion } from '../lib/format'
+import { fmtNum, fmtGameVersion, fmtSource } from '../lib/format'
 import QuickStats from './QuickStats'
 import AnimatedNumber from './AnimatedNumber'
 import { useI18n } from '../lib/i18n'
@@ -104,12 +104,12 @@ export default function HeroSection({
           <div className="grid grid-cols-3 gap-2">
             <MetaCard
               label={t('game')}
-              value={latest.game_version}
+              value={fmtGameVersion(latest.game_version)}
               sub={
                 <>
-                  <span className="sm:hidden">{latest.source}</span>
+                  <span className="sm:hidden">{fmtSource(latest.source)}</span>
                   <span className="hidden sm:inline">
-                    {t('sourcePrefix').replace('{source}', latest.source)}
+                    {t('sourcePrefix').replace('{source}', fmtSource(latest.source))}
                   </span>
                 </>
               }

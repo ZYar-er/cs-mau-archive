@@ -134,6 +134,7 @@ export default function Header({ onLanguageToggle, styleSwitch }: HeaderProps) {
           {styleSwitch && (
             <a
               href={styleSwitch.href}
+              rel="nofollow"
               onClick={handleStyleClick}
               aria-label={t('switchStyleAria').replace(
                 '{style}',

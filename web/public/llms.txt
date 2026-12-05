@@ -11,17 +11,17 @@
 
 JSON arrays of `{date, mau, game_version, source}`: `date` is the month
 covered, always its 1st. `mau` is the number of unique Steam accounts that
-played Counter-Strike during that month; this is the number shown on the
-Counter-Strike Website and we're logging that here. It is not a
-concurrent-player figure. Updated on the 1st of each month.
+played Counter-Strike during the past month - the same figure published on
+counter-strike.net, not a concurrent-player count. Updated on the 1st of each
+month.
 
-- [all.json](https://csmau.zyar.top/data/all.json) - both sources merged, de-duplicated by month; use this one
+- [all.json](https://csmau.zyar.top/data/all.json) - both sources merged, deduplicated by month; use this one
 - [history.json](https://csmau.zyar.top/data/history.json) - 153 Wayback snapshots, 2013-10 to 2026-06
 - [daily.json](https://csmau.zyar.top/data/daily.json) - 6 live Steam API records, 2026-06 to 2026-11
 - [current.json](https://csmau.zyar.top/data/current.json) - latest record only
 
 ## Optional
 
-- [Site](https://csmau.zyar.top/) - the chart, methodology and FAQ, in English
-- [Chinese](https://csmau.zyar.top/zh/) - the same data and prose, in Chinese
+- [Site](https://csmau.zyar.top/) - interactive chart, yearly and monthly data tables, methodology and FAQ (English)
+- [Chinese](https://csmau.zyar.top/zh/) - the same chart, tables and prose (Chinese)
 - [Source](https://github.com/ZYar-er/cs-mau-archive) - the fetch and parse scripts and the front end; MIT licensed, data free to reuse

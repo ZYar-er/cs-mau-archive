@@ -75,6 +75,7 @@ const records = [...byDate.values()].sort((a, b) =>
 )
 const latest = records[records.length - 1] ?? null
 const csgoRecords = records.filter((record) => record.game_version === 'csgo')
+const cs2Records = records.filter((record) => record.game_version === 'cs2')
 const peak = records.reduce(
   (max, record) => (record.mau > max.mau ? record : max),
   records[0],
@@ -83,6 +84,17 @@ const csgoPeak = csgoRecords.reduce(
   (max, record) => (record.mau > max.mau ? record : max),
   csgoRecords[0],
 )
+const cs2Peak = cs2Records.reduce(
+  (max, record) => (record.mau > max.mau ? record : max),
+  cs2Records[0],
+)
+const avgOf = (list) =>
+  list.length === 0
+    ? 0
+    : Math.round(list.reduce((sum, record) => sum + record.mau, 0) / list.length)
+const csgoAvg = avgOf(csgoRecords)
+const cs2Avg = avgOf(cs2Records)
+const latestYear = latest?.date.slice(0, 4) ?? ''
 const range =
   latest && records[0]
     ? `${records[0].date.slice(0, 7)}/${latest.date.slice(0, 7)}`
@@ -100,14 +112,14 @@ const spanOf = (list) => {
   return `${dates[0].slice(0, 7)} to ${dates[dates.length - 1].slice(0, 7)}`
 }
 
-if (!latest || !peak || !csgoPeak) {
+if (!latest || !peak || !csgoPeak || !cs2Peak) {
   throw new Error('[gen-seo] data/history.json contains no usable MAU records')
 }
 
 const enFaq = [
   {
     question: 'How many people play CS2 right now?',
-    answer: `As of ${enMonthYear(latest.date)}, Counter-Strike 2 had ${fmt(latest.mau)} monthly active players. Valve publishes this figure once per month on the 1st at 07:00 UTC.`,
+    answer: `As of ${enMonthYear(latest.date)}, Counter-Strike 2 had ${fmt(latest.mau)} monthly active players. Valve publishes this figure once per month on the 1st at midnight Pacific Time (07:00/08:00 UTC).`,
   },
   {
     question: 'What is the highest player count ever recorded?',
@@ -121,14 +133,24 @@ const enFaq = [
   {
     question: 'How often is this page updated?',
     answer:
-      'Once a month, automatically, shortly after Valve publishes the new figure.',
+      'Once a month, automatically via GitHub Actions shortly after Valve publishes the new figure on the 1st at midnight Pacific Time (07:00/08:00 UTC).',
+  },
+  {
+    question:
+      'What is the difference between CS2 monthly players (MAU) and SteamDB concurrent players?',
+    answer:
+      'Monthly Active Users (MAU) counts every unique Steam account that played Counter-Strike during the past month, published officially by Valve. Concurrent player trackers like SteamDB and SteamCharts measure how many people are in-game at the exact same moment, which is typically 1–2 million compared to over 25 million monthly unique players.',
+  },
+  {
+    question: 'How does the CS2 player count compare to CS:GO?',
+    answer: `Across ${cs2Records.length} tracked months since Sep 2023, CS2 has averaged ${fmt(cs2Avg)} monthly active players and peaked at ${fmt(cs2Peak.mau)} (${enMonthYear(cs2Peak.date)}). Across ${csgoRecords.length} archived months, CS:GO averaged ${fmt(csgoAvg)} monthly active players and peaked at ${fmt(csgoPeak.mau)} (${enMonthYear(csgoPeak.date)}).`,
   },
 ]
 
 const zhFaq = [
   {
     question: '现在有多少人在玩 CS2？',
-    answer: `截至${zhMonthYear(latest.date)}，Counter-Strike 2 的月活跃玩家为 ${fmt(latest.mau)}。Valve 每月 1 日 07:00 UTC 发布一次。`,
+    answer: `截至${zhMonthYear(latest.date)}，CS2（Counter-Strike 2）的月活跃玩家为 ${fmt(latest.mau)}。Valve 于每月 1 日太平洋时间 00:00（07:00/08:00 UTC）发布该数据。`,
   },
   {
     question: '历史最高玩家数是多少？',
@@ -137,11 +159,21 @@ const zhFaq = [
   {
     question: '数据从哪里来？',
     answer:
-      '来自 counter-strike.net 所用的官方 Steam Web API，以及该 API 出现之前由 Wayback Machine 保存的网站历史快照。',
+      '来自 counter-strike.net 所用的官方 Steam Web API，以及该 API 上线前由 Wayback Machine 保存的官网历史快照。',
   },
   {
     question: '页面多久更新一次？',
-    answer: '每月自动更新一次，在 Valve 发布新数据后不久。',
+    answer:
+      '每月自动更新一次，在 Valve 于每月 1 日太平洋时间 00:00（07:00/08:00 UTC）发布新数据后不久通过 GitHub Actions 同步。',
+  },
+  {
+    question: 'CS2 月活跃玩家（MAU）和 SteamDB 同时在线人数有什么区别？',
+    answer:
+      '月活跃玩家（MAU）统计的是过去一个月内曾游玩《反恐精英》的独立 Steam 账号总数，由 Valve 官方发布；SteamDB、SteamCharts 显示的则是某一瞬间的同时在线人数（Concurrent Players），通常在 100 万至 200 万之间，远低于超过 2,500 万的月度独立玩家规模。',
+  },
+  {
+    question: 'CS2 的玩家规模相比 CS:GO 有何变化？',
+    answer: `自 2023 年 9 月以来的 ${cs2Records.length} 个统计月份中，CS2 月均活跃玩家为 ${fmt(cs2Avg)}，峰值达 ${fmt(cs2Peak.mau)}（${zhMonthYear(cs2Peak.date)}）；CS:GO 归档的 ${csgoRecords.length} 个月内月均活跃玩家为 ${fmt(csgoAvg)}，峰值为 ${fmt(csgoPeak.mau)}（${zhMonthYear(csgoPeak.date)}）。`,
   },
 ]
 
@@ -152,11 +184,11 @@ function createMetadata(lang) {
     ? zhMonthYear(latest.date)
     : enMonthYear(latest.date)
   const title = isZh
-    ? `CS2 玩家数：${fmtWan(latest.mau)}（${yearMonth}）`
-    : `CS2 Player Count: ${fmtCompact(latest.mau)} Monthly Players (${yearMonth})`
+    ? `CS2 月活跃玩家数：${fmtWan(latest.mau)}（${yearMonth}）| 2013–${latestYear} 历史统计`
+    : `CS2 Monthly Active Players: ${fmtCompact(latest.mau)} (${yearMonth}) — MAU Archive`
   const description = isZh
-    ? `CS2 月活跃玩家：${fmt(latest.mau)}（${yearMonth}）；历史峰值 ${fmt(peak.mau)}。查看自 2013 年 10 月起的 Counter-Strike 数据来源与完整历史。`
-    : `CS2 MAU: ${fmt(latest.mau)} (${yearMonth}); all-time peak ${fmt(peak.mau)}. Monthly Counter-Strike player history since Oct 2013 from Steam API & Wayback Machine.`
+    ? `截至${yearMonth}，CS2 月活跃独立玩家数为 ${fmt(latest.mau)}（历史峰值 ${fmt(peak.mau)}）。收录 2013 年起完整 CS:GO 与 CS2 月度数据表及 Steam 官方 API 统计。`
+    : `CS2 had ${fmt(latest.mau)} monthly unique players in ${yearMonth} (peak ${fmt(peak.mau)}). Full 2013–${latestYear} CS:GO & CS2 MAU chart and data table from Valve's Steam API.`
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -172,8 +204,8 @@ function createMetadata(lang) {
       {
         '@type': 'Dataset',
         name: isZh
-          ? 'Counter-Strike 月活跃用户（MAU），2013-10 至今'
-          : 'Counter-Strike Monthly Active Users (MAU), 2013-10 to present',
+          ? 'Counter-Strike（CS:GO / CS2）月活跃玩家（MAU）历史数据集，2013-10 至今'
+          : 'Counter-Strike (CS:GO & CS2) Monthly Active Users (MAU), 2013-10 to present',
         description,
         url: isZh ? SITE_ZH : SITE,
         isAccessibleForFree: true,
@@ -359,19 +391,19 @@ writeIfChanged(
 
 JSON arrays of \`{date, mau, game_version, source}\`: \`date\` is the month
 covered, always its 1st. \`mau\` is the number of unique Steam accounts that
-played Counter-Strike during that month; this is the number shown on the
-Counter-Strike Website and we're logging that here. It is not a
-concurrent-player figure. Updated on the 1st of each month.
+played Counter-Strike during the past month - the same figure published on
+counter-strike.net, not a concurrent-player count. Updated on the 1st of each
+month.
 
-- [all.json](${SITE}/data/all.json) - both sources merged, de-duplicated by month; use this one
+- [all.json](${SITE}/data/all.json) - both sources merged, deduplicated by month; use this one
 - [history.json](${SITE}/data/history.json) - ${historyRecords.length} Wayback snapshots, ${spanOf(historyRecords)}
 - [daily.json](${SITE}/data/daily.json) - ${dailyRecords.length} live Steam API records, ${spanOf(dailyRecords)}
 - [current.json](${SITE}/data/current.json) - latest record only
 
 ## Optional
 
-- [Site](${SITE}/) - the chart, methodology and FAQ, in English
-- [Chinese](${SITE_ZH}) - the same data and prose, in Chinese
+- [Site](${SITE}/) - interactive chart, yearly and monthly data tables, methodology and FAQ (English)
+- [Chinese](${SITE_ZH}) - the same chart, tables and prose (Chinese)
 - [Source](${REPO}) - the fetch and parse scripts and the front end; MIT licensed, data free to reuse
 `,
 )

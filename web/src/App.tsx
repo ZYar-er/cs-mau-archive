@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import Header, { type HeaderProps } from './components/Header'
 import Footer from './components/Footer'
 import HeroSection from './components/HeroSection'
+import DataTablesSection from './components/DataTablesSection'
 import InfoSection from './components/InfoSection'
 import { getLatest, getAll, getYoYGrowth, getMoMGrowth, getCount } from './lib/data'
 import { useI18n } from './lib/i18n'
@@ -32,6 +33,10 @@ export default function App({
   styleSwitch,
 }: HeaderProps = {}) {
   const { t } = useI18n()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
   const latest = getLatest()
   const records = getAll()
 
@@ -71,11 +76,18 @@ export default function App({
           count={count}
         />
         <div className="mt-3">
-          <Suspense fallback={<ChartFallback />}>
-            <ChartSection records={records} />
-          </Suspense>
+          {/* Defer lazy ECharts chunk until after hydration so synchronous
+              renderToString does not abort a Suspense boundary (React #419). */}
+          {mounted ? (
+            <Suspense fallback={<ChartFallback />}>
+              <ChartSection records={records} />
+            </Suspense>
+          ) : (
+            <ChartFallback />
+          )}
         </div>
         <InfoSection records={records} />
+        <DataTablesSection />
       </main>
       <Footer />
     </div>

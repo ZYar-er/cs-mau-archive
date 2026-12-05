@@ -454,6 +454,12 @@ export default function MAUChart({ records, theme = STEAM_THEME }: Props) {
       xAxis: {
         type: 'time',
         axisLine: { lineStyle: { color: theme.axis.line } },
+        axisPointer: {
+          label: {
+            formatter: ({ value }: { value: number }) =>
+              new Date(value).toISOString().slice(0, 7),
+          },
+        },
         axisLabel: {
           color: theme.axis.label,
           fontSize: compact ? 9 : 11,

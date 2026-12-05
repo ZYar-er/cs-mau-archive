@@ -1,6 +1,14 @@
 import type { MAURecord } from '../types'
-import { getCount, getLatest, getPeak, getVersionPeakRecord } from '../lib/data'
-import { fmtNum } from '../lib/format'
+import {
+  getCount,
+  getLatest,
+  getPeak,
+  getVersionAvgMAU,
+  getVersionCount,
+  getVersionMinRecord,
+  getVersionPeakRecord,
+} from '../lib/data'
+import { fmtMonth, fmtNum } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 
 // Historical fixed event dates — keep in sync with MAUChart EVENTS (AGENTS.md
@@ -12,23 +20,21 @@ const MILESTONES = [
   { date: '2023-09-27', labelKey: 'tCs2Launch' },
 ] as const
 
-function monthLabel(date: string, zh: boolean): string {
-  if (zh) return date.slice(0, 7)
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
 export default function InfoSection({ records }: { records: MAURecord[] }) {
   const { t, locale } = useI18n()
   const zh = locale.startsWith('zh')
   const latest = getLatest()
   const peak = getPeak()
   const csgoPeak = getVersionPeakRecord('csgo')
+  const cs2Peak = getVersionPeakRecord('cs2')
+  const cs2Min = getVersionMinRecord('cs2')
+  const csgoAvg = getVersionAvgMAU('csgo')
+  const cs2Avg = getVersionAvgMAU('cs2')
+  const csgoMonths = getVersionCount('csgo')
+  const cs2Months = getVersionCount('cs2')
   const count = getCount()
-  const first = records[0]?.date.slice(0, 7) ?? ''
+  const firstRecord = records[0] ?? null
+  const first = firstRecord?.date.slice(0, 7) ?? ''
   const last = records[records.length - 1]?.date.slice(0, 7) ?? ''
   const range = first && last ? `${first} → ${last}` : ''
 
@@ -38,9 +44,24 @@ export default function InfoSection({ records }: { records: MAURecord[] }) {
       s,
     )
 
-  const latestMonth = latest ? monthLabel(latest.date, zh) : ''
-  const peakMonth = peak ? monthLabel(peak.date, zh) : ''
-  const csgoPeakMonth = csgoPeak ? monthLabel(csgoPeak.date, zh) : ''
+  const latestMonth = latest ? fmtMonth(latest.date, locale) : ''
+  const peakMonth = peak ? fmtMonth(peak.date, locale) : ''
+  const csgoPeakMonth = csgoPeak ? fmtMonth(csgoPeak.date, locale) : ''
+  const cs2PeakMonth = cs2Peak ? fmtMonth(cs2Peak.date, locale) : ''
+  const cs2MinMonth = cs2Min ? fmtMonth(cs2Min.date, locale) : ''
+  const eraVars = {
+    firstMau: firstRecord ? fmtNum(firstRecord.mau) : '—',
+    csgoMonths,
+    cs2Months,
+    csgoAvg: csgoAvg != null ? fmtNum(csgoAvg) : '—',
+    cs2Avg: cs2Avg != null ? fmtNum(cs2Avg) : '—',
+    csgoPeak: csgoPeak ? fmtNum(csgoPeak.mau) : '—',
+    csgoPeakMonth,
+    cs2Peak: cs2Peak ? fmtNum(cs2Peak.mau) : '—',
+    cs2PeakMonth,
+    cs2Min: cs2Min ? fmtNum(cs2Min.mau) : '—',
+    cs2MinMonth,
+  }
 
   return (
     <section id="about" className="mx-auto mt-3 max-w-7xl px-4 sm:px-6">
@@ -56,10 +77,6 @@ export default function InfoSection({ records }: { records: MAURecord[] }) {
           <p>{t('methodP1')}</p>
           <p>{t('methodP2')}</p>
           <p>{fill(t('methodP3'), { count, range })}</p>
-          {/* The same records the chart draws, as a crawlable link: the chart
-              itself is a canvas inside a lazy chunk, so without this the series
-              never appears in the prerendered HTML. Served from public/data/,
-              written by scripts/gen-seo.mjs. */}
           <p>
             <a
               href="/data/all.json"
@@ -71,13 +88,29 @@ export default function InfoSection({ records }: { records: MAURecord[] }) {
         </div>
 
         <h3 className="mt-5 text-sm font-semibold text-steam-blue-bright">
+          {t('mauVsConcurrentTitle')}
+        </h3>
+        <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-steam-muted [overflow-wrap:anywhere]">
+          <p>{t('mauVsConcurrentP1')}</p>
+          <p>{t('mauVsConcurrentP2')}</p>
+        </div>
+
+        <h3 className="mt-5 text-sm font-semibold text-steam-blue-bright">
+          {t('eraCompareTitle')}
+        </h3>
+        <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-steam-muted [overflow-wrap:anywhere] tabular-nums">
+          <p>{fill(t('eraCompareP1'), eraVars)}</p>
+          <p>{fill(t('eraCompareP2'), eraVars)}</p>
+        </div>
+
+        <h3 className="mt-5 text-sm font-semibold text-steam-blue-bright">
           {t('timelineTitle')}
         </h3>
         <ol className="mt-1.5 space-y-1.5 text-sm text-steam-muted">
           {MILESTONES.map((m) => (
             <li key={m.date} className="flex flex-wrap gap-x-2 tabular-nums">
               <span className="text-steam-blue/80">
-                {zh ? m.date.slice(0, 7) : monthLabel(m.date, false)}
+                {zh ? m.date.slice(0, 7) : fmtMonth(m.date, 'en-US')}
               </span>
               <span>{t(m.labelKey)}</span>
             </li>
@@ -123,7 +156,11 @@ export default function InfoSection({ records }: { records: MAURecord[] }) {
         <div className="mt-1.5 space-y-2">
           {(
             [
-              ['faq1q', 'faq1a', { date: latestMonth, mau: latest ? fmtNum(latest.mau) : '—' }],
+              [
+                'faq1q',
+                'faq1a',
+                { date: latestMonth, mau: latest ? fmtNum(latest.mau) : '—' },
+              ],
               [
                 'faq2q',
                 'faq2a',
@@ -136,6 +173,8 @@ export default function InfoSection({ records }: { records: MAURecord[] }) {
               ],
               ['faq3q', 'faq3a', {}],
               ['faq4q', 'faq4a', {}],
+              ['faq5q', 'faq5a', {}],
+              ['faq6q', 'faq6a', eraVars],
             ] as const
           ).map(([q, a, vars]) => (
             // Plain block, not <details>: the FAQ is read, not folded away.
@@ -147,8 +186,8 @@ export default function InfoSection({ records }: { records: MAURecord[] }) {
               className="rounded-sm bg-steam-elevated px-4 py-3 ring-1 ring-steam-border/50"
             >
               <p className="text-sm font-medium text-steam-text">{t(q)}</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-steam-muted [overflow-wrap:anywhere]">
-                {fill(t(a), vars as Record<string, string>)}
+              <p className="mt-1.5 text-sm leading-relaxed text-steam-muted [overflow-wrap:anywhere] tabular-nums">
+                {fill(t(a), vars as Record<string, string | number>)}
               </p>
             </div>
           ))}

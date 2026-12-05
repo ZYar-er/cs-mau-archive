@@ -1,4 +1,4 @@
-import type { MAURecord } from '../types'
+import type { MAURecord, MonthlyTableRow, YearlySummary } from '../types'
 import dailyJson from '../data/daily.json'
 import historyJson from '../data/history.json'
 
@@ -115,4 +115,87 @@ export function getVersionPeakRecord(version: string): MAURecord | null {
   const versionRecords = records.filter((r) => r.game_version === version)
   if (versionRecords.length === 0) return null
   return versionRecords.reduce((a, b) => (b.mau > a.mau ? b : a))
+}
+
+export function getVersionCount(version: string): number {
+  return records.filter((r) => r.game_version === version).length
+}
+
+const byMonth = new Map<string, MAURecord>(
+  records.map((r) => [r.date.slice(0, 7), r]),
+)
+
+const yearlySummaries: YearlySummary[] = (() => {
+  const groups = new Map<number, MAURecord[]>()
+  for (const r of records) {
+    const year = Number(r.date.slice(0, 4))
+    const list = groups.get(year)
+    if (list) list.push(r)
+    else groups.set(year, [r])
+  }
+
+  const yearsAsc = Array.from(groups.keys()).sort((a, b) => a - b)
+  const summaries: YearlySummary[] = []
+  let prevAvg: number | null = null
+
+  for (const year of yearsAsc) {
+    const list = groups.get(year)!
+    const avgMau = Math.round(
+      list.reduce((sum, r) => sum + r.mau, 0) / list.length,
+    )
+    const peak = list.reduce((a, b) => (b.mau > a.mau ? b : a))
+    const min = list.reduce((a, b) => (b.mau < a.mau ? b : a))
+    const versions: string[] = []
+    for (const r of list) {
+      if (!versions.includes(r.game_version)) versions.push(r.game_version)
+    }
+    const yoyAvgGrowth =
+      prevAvg != null
+        ? (((avgMau - prevAvg) / prevAvg) * 100).toFixed(1)
+        : null
+    summaries.push({
+      year,
+      months: list.length,
+      avgMau,
+      peakMau: peak.mau,
+      peakMonth: peak.date.slice(0, 7),
+      minMau: min.mau,
+      yoyAvgGrowth,
+      versions,
+    })
+    prevAvg = avgMau
+  }
+
+  return summaries.reverse()
+})()
+
+export function getYearlySummaries(): YearlySummary[] {
+  return yearlySummaries
+}
+
+const monthlyTableRows: MonthlyTableRow[] = records
+  .map((r, index) => {
+    const prev = index > 0 ? records[index - 1] : null
+    const momGrowth = prev
+      ? (((r.mau - prev.mau) / prev.mau) * 100).toFixed(1)
+      : null
+    const prevYearKey = `${Number(r.date.slice(0, 4)) - 1}-${r.date.slice(5, 7)}`
+    const prevYear = byMonth.get(prevYearKey)
+    const yoyGrowth = prevYear
+      ? (((r.mau - prevYear.mau) / prevYear.mau) * 100).toFixed(1)
+      : null
+
+    return {
+      date: r.date,
+      mau: r.mau,
+      game_version: r.game_version,
+      source: r.source,
+      momGrowth,
+      yoyGrowth,
+    }
+  })
+  .reverse()
+
+export function getMonthlyTableRows(): MonthlyTableRow[] {
+  return monthlyTableRows
 }

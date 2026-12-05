@@ -8,6 +8,7 @@
 import { build } from 'vite'
 import { readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const webDir = resolve(import.meta.dirname, '..')
 const cacheDir = resolve(webDir, 'node_modules', '.cache', 'ssr-render')
@@ -27,7 +28,9 @@ try {
     },
   })
 
-  const { renderApp } = await import(resolve(cacheDir, 'ssr-entry.js'))
+  const { renderApp } = await import(
+    pathToFileURL(resolve(cacheDir, 'ssr-entry.js')).href
+  )
   for (const page of [
     { lang: 'en', file: resolve(webDir, 'dist', 'index.html') },
     { lang: 'zh', file: resolve(webDir, 'dist', 'zh', 'index.html') },

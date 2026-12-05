@@ -42,3 +42,19 @@ export function fmtMAU(n: number): string {
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
   return String(n)
 }
+
+export function fmtGrowth(value: string | null): string {
+  if (value == null) return '—'
+  const num = Number(value)
+  return `${num >= 0 ? '+' : ''}${value}%`
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  steam_api: 'Steam API',
+  web_archive_api: 'Wayback API',
+  web_archive_html: 'Wayback HTML',
+}
+
+export function fmtSource(source: string): string {
+  return SOURCE_LABELS[source] ?? source
+}
